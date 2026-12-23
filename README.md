@@ -1,92 +1,57 @@
-# Article Classification Project
+# article-classifier
 
-This repository provides a Python script (`script.py`) designed to **classify news articles** based on their relevance to a specific company or subject context. The script uses [Ollama](https://github.com/jmorganca/ollama) for local LLM inference in a *few-shot* prompt approach.
+A Python script from 2025 that labels French news headlines as relevant or not to a named company, with a local Llama 3.1 model run through Ollama and a few-shot prompt.
 
+## Input and output
 
----
+- `examples/sample_test_relevance.csv`: hand-labelled headlines. Columns `Title`, `Société`, `Pertinent` (`Oui` or `Non`), `Commentaire` (the reason for the label).
+- `examples/articles_to_classify.csv`: headlines to label. Columns `Title`, `Société`, `Pertinent`.
 
-## Objective
+The script rewrites `articles_to_classify.csv` in place: it replaces the `Pertinent` column of each row with `Oui` or `Non`.
 
-**Goal**: Determine whether an article is **relevant** to the company (e.g., discussing business strategy, finances, mergers/acquisitions, major events, etc.) or **not relevant** (e.g., promotional offers, sports events, unrelated facts, local news, etc.).
+## Stack and requirements
 
----
+- Python 3.9 or later, `pandas`
+- [Ollama](https://ollama.com) installed, with the `llama3.1` model pulled
 
-## Overview
+No API key. The model runs on your machine.
 
-1. **Training CSV**  
-   - **Path**: `/path/to/Codes/sample_test_relevance.csv`  
-   - **Columns**: `Title`, `Société`, `Pertinent`, `Commentaire`  
-   - Contains manually labeled articles ("Oui" or "Non") along with a brief comment explaining the rationale.
+## Run
 
-2. **Target CSV**  
-   - **Path**: `/path/to/Codes/articles_to_classify.csv`  
-   - **Columns**: `Title`, `Société`, `Pertinent`  
-   - This file is **updated in place** by the script: each row’s `Pertinent` column is replaced with "Oui" or "Non."
+```bash
+pip install -r requirements.txt
+ollama pull llama3.1
+python src/classify_articles.py
+```
 
-3. **How the Script Works**  
-   - For each article in `articles_to_classify.csv`, the script randomly selects **8 “Oui”** samples and **8 “Non”** samples from `sample_test_relevance.csv`.  
-   - Constructs a **few-shot** prompt in French (because the dataset is in French).  
-   - Runs `ollama run llama3.1` (or `llama3.1:8b`) via **STDIN** with that prompt.  
-   - Parses the model’s output: if it contains “oui” (in French), the article is labeled “Oui,” otherwise “Non.”  
-   - Saves the updated CSV with the classification result.
+The file paths, the model name and the number of examples per label (8 `Oui`, 8 `Non`) are constants at the top of `src/classify_articles.py`.
 
----
+## Result
 
-## Setup and Requirements
+For each headline the script draws 8 `Oui` and 8 `Non` examples at random from the labelled file, shuffles them into a French prompt, pipes it to `ollama run llama3.1` and reads the answer. "Relevant" means the article covers the company's strategy, finances, staff and unions, mergers and acquisitions, competitors or board. Promotions, commercial offers, local news and sport count as not relevant.
 
-- **Ollama**  
-  - Install from [Ollama GitHub](https://github.com/jmorganca/ollama).  
-  - Pull the chosen model (e.g., `llama3.1` or `llama3.1:8b`):
-    ```bash
-    ollama pull llama3.1
-    ```
+Two labelled rows from `examples/sample_test_relevance.csv`:
 
-- **Python 3.9+**
+```csv
+"Cegid met la main sur l'éditeur allemand sevdesk","CEGID","Oui","Pertinent : acquisition directe par Cegid"
+"Vaucluse. Intervention du Raid dans le centre-ville d'Orange : un homme retranché","Orange","Non","Concerne la localité (Ville) Orange et pas la marque / société Orange"
+```
 
-- **CSV Files**  
-  - `/path/to/Codes/sample_test_relevance.csv`  
-  - `/path/to/Codes/articles_to_classify.csv`  
+Console output, one line per headline:
 
----
+```
+[DEBUG] idx=0, Titre='PS5 Slim : Cdiscount propose la console en super promotion e...' => Non
+```
 
-## Usage
+The repository holds no accuracy measurement.
 
-1. **Place your CSV files**:
-   - `sample_test_relevance.csv` at `/path/to/Codes/sample_test_relevance.csv`
-   - `articles_to_classify.csv` at `/path/to/Codes/articles_to_classify.csv`
+## Limits
 
-2. **Run the script**:
-    ```bash
-    python /path/to/Codes/script.py
-    ```
-    This will iterate through each article in `articles_to_classify.csv`, classify it, and overwrite the `Pertinent` column with "Oui" or "Non."
+- The prompt and the relevance criteria are in French and hard-coded.
+- The script starts one `ollama run` process per headline and waits for it, so a long file takes a long time.
+- Any answer containing "oui" counts as `Oui`. Anything else, including an Ollama error, counts as `Non`.
+- 4 of the 151 rows in the labelled sample have shifted columns. The script skips them because their label is neither `Oui` nor `Non`.
 
-3. **Monitor the console output**:
-   - You will see lines like `[DEBUG] idx=..., Titre=... => ...` indicating classification results.
-   - At the end, the script shows a summary, e.g., `[INFO] Durée d'exécution : XX.XX secondes`
+## Licence
 
-4. **Check the final result**:
-   - Open `/path/to/Codes/articles_to_classify.csv` to see the updated classification.
-
-
-
----
-
-## Design Choices
-
-### Few-Shot Approach
-We randomly pick 8 “Oui” and 8 “Non” samples from the training CSV for each new article. This variety helps avoid using the same examples repeatedly.
-
-### Local LLM with Ollama
-We selected Ollama to run a local `llama3.1` (or `llama3.1:8b`) model, thus avoiding external API calls.
-
-### Prompt in French
-Since the dataset is in French, the prompt remains in French. The docstrings are also in French for clarity.
-
-### Naive Parsing
-If the model output contains “oui,” we classify as “Oui.” If it contains “non,” we classify as “Non.” This simple approach is often sufficient for this task.
-
-### Performance
-For each article, we do repeated sampling (8 “Oui” + 8 “Non”) from the training set. While CPU/GPU intensive, it provides better coverage and randomization.
-
----
+MIT, see `LICENSE`.
