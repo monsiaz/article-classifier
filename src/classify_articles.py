@@ -7,8 +7,9 @@ import time
 # -------------------------------------------------------------------
 # GLOBAL PARAMETERS (English comments; docstrings in French)
 # -------------------------------------------------------------------
-TRAIN_CSV = "/path/to/Codes/sample_test_relevance.csv"
-TARGET_CSV = "/path/to/Codes/articles_to_classify.csv"
+EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
+TRAIN_CSV = os.path.join(EXAMPLES_DIR, "sample_test_relevance.csv")
+TARGET_CSV = os.path.join(EXAMPLES_DIR, "articles_to_classify.csv")
 OLLAMA_MODEL = "llama3.1"  # or "llama3.1:8b"
 NB_OUI = 8
 NB_NON = 8
